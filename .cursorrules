@@ -1,0 +1,79 @@
+# Pub-Sub Server - Docker Commands
+
+## Quick Start
+Run the pub-sub server with all services using Docker Compose:
+```bash
+docker-compose up -d
+```
+
+## Development Commands
+
+### Build and Run
+- **Start all services**: `docker-compose up -d`
+- **Start with logs**: `docker-compose up`
+- **Build and start**: `docker-compose up --build -d`
+- **Run only pubsub server**: `docker-compose up pubsub-server -d`
+
+### Rebuild and Update
+- **Rebuild containers**: `docker-compose build --no-cache`
+- **Update and restart**: `docker-compose up --build -d`
+
+### Logs and Monitoring  
+- **View all logs**: `docker-compose logs -f`
+- **View pubsub server logs**: `docker-compose logs -f pubsub-server`
+- **View recent logs**: `docker-compose logs --tail=50 -f pubsub-server`
+
+### Container Management
+- **Stop all services**: `docker-compose down`
+- **Stop and remove volumes**: `docker-compose down -v`
+- **Restart services**: `docker-compose restart`
+- **Check service status**: `docker-compose ps`
+
+### Development Workflow
+- **Quick restart server**: `docker-compose restart pubsub-server`
+- **Rebuild server only**: `docker-compose build pubsub-server && docker-compose up pubsub-server -d`
+
+### Cleanup
+- **Remove all containers**: `docker-compose down --remove-orphans`
+- **Clean up Docker system**: `docker system prune -f`
+- **Remove pub-sub images**: `docker-compose down --rmi all`
+
+### Health Check
+- **Check server health**: `curl http://localhost:8080/health`
+- **Test WebSocket connection**: `curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: test" -H "Sec-WebSocket-Version: 13" http://localhost:8080/ws`
+
+### Environment Configuration
+The server runs with these default environment variables:
+- HOST=0.0.0.0
+- PORT=8080  
+- MAX_TOPICS=1000
+- MAX_SUBSCRIBERS_PER_TOPIC=1000
+- MESSAGE_QUEUE_SIZE=256
+- MESSAGE_HISTORY_SIZE=100
+- ENABLE_AUTHENTICATION=false
+- ENABLE_SLOW_CONSUMER_DISCONNECT=true
+- LOG_LEVEL=info
+
+### Access Points
+- **Pub-Sub Server**: http://localhost:8080
+- **WebSocket Endpoint**: ws://localhost:8080/ws
+- **Health Check**: http://localhost:8080/health
+- **Web Interface** (if nginx enabled): http://localhost:80
+
+### Quick Commands Reference
+```bash
+# Start everything
+docker-compose up -d
+
+# View logs  
+docker-compose logs -f pubsub-server
+
+# Restart after code changes
+docker-compose build pubsub-server && docker-compose up pubsub-server -d
+
+# Stop everything
+docker-compose down
+
+# Clean restart
+docker-compose down && docker-compose up --build -d
+```

@@ -22,12 +22,12 @@ type Hub struct {
 
 // SystemStats holds global system statistics
 type SystemStats struct {
-	TotalMessages     int64                        `json:"total_messages"`
-	TotalTopics       int                          `json:"total_topics"`
-	TotalClients      int                          `json:"total_clients"`
-	TotalSubscriptions int                         `json:"total_subscriptions"`
-	TopicStats        map[string]models.TopicStats `json:"topics"`
-	UptimeSeconds     int64                        `json:"uptime_sec"`
+	TotalMessages      int64                        `json:"total_messages"`
+	TotalTopics        int                          `json:"total_topics"`
+	TotalClients       int                          `json:"total_clients"`
+	TotalSubscriptions int                          `json:"total_subscriptions"`
+	TopicStats         map[string]models.TopicStats `json:"topics"`
+	UptimeSeconds      int64                        `json:"uptime_sec"`
 }
 
 // NewHub creates a new pub/sub hub
@@ -53,7 +53,7 @@ func (h *Hub) Start() {
 // Stop gracefully stops the hub
 func (h *Hub) Stop() {
 	close(h.shutdown)
-	
+
 	// Close all client connections
 	h.mu.RLock()
 	clients := make([]*models.ClientConnection, 0, len(h.clients))
@@ -61,11 +61,11 @@ func (h *Hub) Stop() {
 		clients = append(clients, client)
 	}
 	h.mu.RUnlock()
-	
+
 	for _, client := range clients {
 		h.DisconnectClient(client.ID)
 	}
-	
+
 	// Wait for cleanup to complete
 	select {
 	case <-h.done:
@@ -77,18 +77,18 @@ func (h *Hub) Stop() {
 func (h *Hub) CreateTopic(name string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	
+
 	if len(h.topics) >= h.config.MaxTopics {
 		return NewHubError(ErrMaxTopicsReached, "maximum number of topics reached")
 	}
-	
+
 	if _, exists := h.topics[name]; exists {
 		return NewHubError(ErrTopicAlreadyExists, "topic already exists")
 	}
-	
+
 	topic := models.NewTopic(name, h.config.MessageHistorySize)
 	h.topics[name] = topic
-	
+
 	return nil
 }
 
@@ -100,16 +100,16 @@ func (h *Hub) DeleteTopic(name string) error {
 		h.mu.Unlock()
 		return NewHubError(ErrTopicNotFound, "topic not found")
 	}
-	
+
 	delete(h.topics, name)
 	h.mu.Unlock()
-	
+
 	// Notify all subscribers about topic deletion
 	subscribers := topic.GetStats()
 	if subscribers.SubscriberCount > 0 {
 		h.notifyTopicDeleted(name)
 	}
-	
+
 	return nil
 }
 
@@ -117,7 +117,7 @@ func (h *Hub) DeleteTopic(name string) error {
 func (h *Hub) GetTopics() []TopicInfo {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	
+
 	topics := make([]TopicInfo, 0, len(h.topics))
 	for _, topic := range h.topics {
 		topics = append(topics, TopicInfo{
@@ -125,7 +125,7 @@ func (h *Hub) GetTopics() []TopicInfo {
 			Subscribers: topic.GetSubscriberCount(),
 		})
 	}
-	
+
 	return topics
 }
 
@@ -133,12 +133,12 @@ func (h *Hub) GetTopics() []TopicInfo {
 func (h *Hub) RegisterClient(client *models.ClientConnection) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	
+
 	// Check if client already exists and disconnect the old one
 	if existingClient, exists := h.clients[client.ID]; exists {
 		existingClient.Close()
 	}
-	
+
 	h.clients[client.ID] = client
 	return nil
 }
@@ -151,19 +151,19 @@ func (h *Hub) DisconnectClient(clientID string) error {
 		h.mu.Unlock()
 		return NewHubError(ErrClientNotFound, "client not found")
 	}
-	
+
 	delete(h.clients, clientID)
 	h.mu.Unlock()
-	
+
 	// Unsubscribe from all topics
 	subscriptions := client.GetSubscriptions()
 	for topicName := range subscriptions {
 		h.unsubscribeClientFromTopic(clientID, topicName)
 	}
-	
+
 	// Close client connection
 	client.Close()
-	
+
 	return nil
 }
 
@@ -173,29 +173,29 @@ func (h *Hub) Subscribe(clientID, topicName string, lastN int) (*models.Subscrip
 	client, clientExists := h.clients[clientID]
 	topic, topicExists := h.topics[topicName]
 	h.mu.RUnlock()
-	
+
 	if !clientExists {
 		return nil, NewHubError(ErrClientNotFound, "client not found")
 	}
-	
+
 	if !topicExists {
 		return nil, NewHubError(ErrTopicNotFound, "topic not found")
 	}
-	
+
 	// Check if already subscribed
 	if client.IsSubscribedTo(topicName) {
 		return nil, NewHubError(ErrAlreadySubscribed, "client already subscribed to topic")
 	}
-	
+
 	// Check subscriber limit
 	if topic.GetSubscriberCount() >= h.config.MaxSubscribersPerTopic {
 		return nil, NewHubError(ErrMaxSubscribersReached, "maximum subscribers per topic reached")
 	}
-	
+
 	// Create subscription
 	subscription := topic.AddSubscriber(clientID, client, h.config.MessageQueueSize)
 	client.AddSubscription(subscription)
-	
+
 	// Send historical messages if requested
 	if lastN > 0 {
 		historicalMessages := topic.GetLastNMessages(lastN)
@@ -208,10 +208,10 @@ func (h *Hub) Subscribe(clientID, topicName string, lastN int) (*models.Subscrip
 			}
 		}
 	}
-	
+
 	// Start message forwarding goroutine for this subscription
 	go h.forwardMessages(subscription)
-	
+
 	return subscription, nil
 }
 
@@ -225,11 +225,11 @@ func (h *Hub) Publish(topicName string, message models.PublishMessage) error {
 	h.mu.RLock()
 	topic, exists := h.topics[topicName]
 	h.mu.RUnlock()
-	
+
 	if !exists {
 		return NewHubError(ErrTopicNotFound, "topic not found")
 	}
-	
+
 	// Create stored message
 	storedMsg := models.StoredMessage{
 		ID:        message.ID,
@@ -237,22 +237,22 @@ func (h *Hub) Publish(topicName string, message models.PublishMessage) error {
 		Payload:   message.Payload,
 		Timestamp: time.Now(),
 	}
-	
+
 	// Publish to topic and handle slow consumers
 	slowConsumers := topic.PublishMessage(storedMsg)
-	
+
 	// Handle slow consumers
 	if h.config.EnableSlowConsumerDisconnect {
 		for _, slowClientID := range slowConsumers {
 			go h.handleSlowConsumer(slowClientID, topicName)
 		}
 	}
-	
+
 	// Update stats
 	h.mu.Lock()
 	h.stats.TotalMessages++
 	h.mu.Unlock()
-	
+
 	return nil
 }
 
@@ -260,7 +260,7 @@ func (h *Hub) Publish(topicName string, message models.PublishMessage) error {
 func (h *Hub) GetStats() SystemStats {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	
+
 	stats := SystemStats{
 		TotalMessages:      h.stats.TotalMessages,
 		TotalTopics:        len(h.topics),
@@ -269,11 +269,11 @@ func (h *Hub) GetStats() SystemStats {
 		TopicStats:         make(map[string]models.TopicStats),
 		UptimeSeconds:      int64(time.Since(h.startTime).Seconds()),
 	}
-	
+
 	for name, topic := range h.topics {
 		stats.TopicStats[name] = topic.GetStats()
 	}
-	
+
 	return stats
 }
 
@@ -281,7 +281,7 @@ func (h *Hub) GetStats() SystemStats {
 func (h *Hub) GetHealth() HealthInfo {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	
+
 	return HealthInfo{
 		UptimeSeconds: int(time.Since(h.startTime).Seconds()),
 		Topics:        len(h.topics),
@@ -296,23 +296,23 @@ func (h *Hub) unsubscribeClientFromTopic(clientID, topicName string) error {
 	client, clientExists := h.clients[clientID]
 	topic, topicExists := h.topics[topicName]
 	h.mu.RUnlock()
-	
+
 	if !clientExists {
 		return NewHubError(ErrClientNotFound, "client not found")
 	}
-	
+
 	if !topicExists {
 		return NewHubError(ErrTopicNotFound, "topic not found")
 	}
-	
+
 	if !client.IsSubscribedTo(topicName) {
 		return NewHubError(ErrNotSubscribed, "client not subscribed to topic")
 	}
-	
+
 	// Remove subscription
 	topic.RemoveSubscriber(clientID)
 	client.RemoveSubscription(topicName)
-	
+
 	return nil
 }
 
@@ -330,35 +330,35 @@ func (h *Hub) forwardMessages(subscription *models.Subscription) {
 			// Log the panic and continue
 		}
 	}()
-	
+
 	for {
 		select {
 		case msg, ok := <-subscription.Queue:
 			if !ok {
 				return // Channel closed
 			}
-			
+
 			if !subscription.Active {
 				return
 			}
-			
+
 			// Create server message
 			serverMsg := models.ServerMessage{
-				Type:    models.TypeEvent,
-				Topic:   subscription.Topic,
+				Type:  models.TypeEvent,
+				Topic: subscription.Topic,
 				Message: &models.PublishMessage{
 					ID:      msg.ID,
 					Payload: msg.Payload,
 				},
 				Timestamp: time.Now(),
 			}
-			
+
 			// Send to client
 			if !subscription.Connection.SendMessage(serverMsg) {
 				// Failed to send, client might be disconnected
 				return
 			}
-			
+
 		case <-h.shutdown:
 			return
 		}
@@ -370,11 +370,11 @@ func (h *Hub) handleSlowConsumer(clientID, topicName string) {
 	h.mu.RLock()
 	client, exists := h.clients[clientID]
 	h.mu.RUnlock()
-	
+
 	if !exists {
 		return
 	}
-	
+
 	errorMsg := models.ServerMessage{
 		Type:  models.TypeError,
 		Topic: topicName,
@@ -384,9 +384,9 @@ func (h *Hub) handleSlowConsumer(clientID, topicName string) {
 		},
 		Timestamp: time.Now(),
 	}
-	
+
 	client.SendMessage(errorMsg)
-	
+
 	// Disconnect the client
 	go h.DisconnectClient(clientID)
 }
@@ -398,7 +398,7 @@ func (h *Hub) notifyTopicDeleted(topicName string) {
 		Msg:       "topic_deleted",
 		Timestamp: time.Now(),
 	}
-	
+
 	h.mu.RLock()
 	clients := make([]*models.ClientConnection, 0, len(h.clients))
 	for _, client := range h.clients {
@@ -407,7 +407,7 @@ func (h *Hub) notifyTopicDeleted(topicName string) {
 		}
 	}
 	h.mu.RUnlock()
-	
+
 	for _, client := range clients {
 		client.SendMessage(infoMsg)
 	}
@@ -416,7 +416,7 @@ func (h *Hub) notifyTopicDeleted(topicName string) {
 func (h *Hub) cleanupRoutine() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
-	
+
 	for {
 		select {
 		case <-ticker.C:
@@ -431,14 +431,14 @@ func (h *Hub) cleanupRoutine() {
 func (h *Hub) performCleanup() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	
+
 	// Clean up inactive clients
 	for clientID, client := range h.clients {
 		if !client.IsActive() {
 			delete(h.clients, clientID)
 		}
 	}
-	
+
 	// Clean up empty topics (optional)
 	for topicName, topic := range h.topics {
 		if !topic.HasSubscribers() {
@@ -451,7 +451,7 @@ func (h *Hub) performCleanup() {
 func (h *Hub) heartbeatRoutine() {
 	ticker := time.NewTicker(h.config.HeartbeatInterval)
 	defer ticker.Stop()
-	
+
 	for {
 		select {
 		case <-ticker.C:
@@ -468,14 +468,14 @@ func (h *Hub) sendHeartbeat() {
 		Msg:       "ping",
 		Timestamp: time.Now(),
 	}
-	
+
 	h.mu.RLock()
 	clients := make([]*models.ClientConnection, 0, len(h.clients))
 	for _, client := range h.clients {
 		clients = append(clients, client)
 	}
 	h.mu.RUnlock()
-	
+
 	for _, client := range clients {
 		client.SendMessage(heartbeatMsg)
 	}

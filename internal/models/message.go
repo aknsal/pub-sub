@@ -35,14 +35,14 @@ type ClientMessage struct {
 
 // ServerMessage represents messages sent from server to client
 type ServerMessage struct {
-	Type      MessageType      `json:"type"`
-	RequestID string           `json:"request_id,omitempty"`
-	Topic     string           `json:"topic,omitempty"`
-	Message   *PublishMessage  `json:"message,omitempty"`
-	Error     *ErrorResponse   `json:"error,omitempty"`
-	Status    string           `json:"status,omitempty"`
-	Msg       string           `json:"msg,omitempty"`
-	Timestamp time.Time        `json:"ts"`
+	Type      MessageType     `json:"type"`
+	RequestID string          `json:"request_id,omitempty"`
+	Topic     string          `json:"topic,omitempty"`
+	Message   *PublishMessage `json:"message,omitempty"`
+	Error     *ErrorResponse  `json:"error,omitempty"`
+	Status    string          `json:"status,omitempty"`
+	Msg       string          `json:"msg,omitempty"`
+	Timestamp time.Time       `json:"ts"`
 }
 
 // PublishMessage represents the message content being published
@@ -59,11 +59,11 @@ type ErrorResponse struct {
 
 // ErrorCode constants
 const (
-	ErrorBadRequest     = "BAD_REQUEST"
-	ErrorTopicNotFound  = "TOPIC_NOT_FOUND"
-	ErrorSlowConsumer   = "SLOW_CONSUMER"
-	ErrorUnauthorized   = "UNAUTHORIZED"
-	ErrorInternal       = "INTERNAL"
+	ErrorBadRequest    = "BAD_REQUEST"
+	ErrorTopicNotFound = "TOPIC_NOT_FOUND"
+	ErrorSlowConsumer  = "SLOW_CONSUMER"
+	ErrorUnauthorized  = "UNAUTHORIZED"
+	ErrorInternal      = "INTERNAL"
 )
 
 // StoredMessage represents a message stored in the system with metadata

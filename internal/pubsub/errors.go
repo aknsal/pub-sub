@@ -38,5 +38,8 @@ func (e *HubError) Error() string {
 
 // IsType checks if the error is of a specific type
 func (e *HubError) IsType(code string) bool {
+	if e == nil {
+		return false
+	}
 	return e.Code == code
 }

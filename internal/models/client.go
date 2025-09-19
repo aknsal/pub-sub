@@ -10,15 +10,15 @@ import (
 
 // ClientConnection represents a WebSocket client connection
 type ClientConnection struct {
-	ID            string                  `json:"id"`
-	Conn          *websocket.Conn         `json:"-"`
-	Request       *http.Request           `json:"-"`
-	Send          chan ServerMessage      `json:"-"`
+	ID            string                   `json:"id"`
+	Conn          *websocket.Conn          `json:"-"`
+	Request       *http.Request            `json:"-"`
+	Send          chan ServerMessage       `json:"-"`
 	Subscriptions map[string]*Subscription `json:"-"`
-	ConnectedAt   time.Time               `json:"connected_at"`
-	LastActivity  time.Time               `json:"last_activity"`
-	Active        bool                    `json:"active"`
-	mu            sync.RWMutex            `json:"-"`
+	ConnectedAt   time.Time                `json:"connected_at"`
+	LastActivity  time.Time                `json:"last_activity"`
+	Active        bool                     `json:"active"`
+	mu            sync.RWMutex             `json:"-"`
 }
 
 // NewClientConnection creates a new client connection
@@ -55,7 +55,7 @@ func (c *ClientConnection) RemoveSubscription(topic string) {
 func (c *ClientConnection) GetSubscriptions() map[string]*Subscription {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	
+
 	result := make(map[string]*Subscription)
 	for topic, sub := range c.Subscriptions {
 		result[topic] = sub
@@ -75,11 +75,11 @@ func (c *ClientConnection) IsSubscribedTo(topic string) bool {
 func (c *ClientConnection) SendMessage(msg ServerMessage) bool {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	
+
 	if !c.Active {
 		return false
 	}
-	
+
 	select {
 	case c.Send <- msg:
 		return true
@@ -92,21 +92,21 @@ func (c *ClientConnection) SendMessage(msg ServerMessage) bool {
 func (c *ClientConnection) Close() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	
+
 	if !c.Active {
 		return
 	}
-	
+
 	c.Active = false
-	
+
 	// Close the WebSocket connection
 	if c.Conn != nil {
 		c.Conn.Close()
 	}
-	
+
 	// Close the send channel
 	close(c.Send)
-	
+
 	// Mark all subscriptions as inactive
 	for _, sub := range c.Subscriptions {
 		sub.mu.Lock()

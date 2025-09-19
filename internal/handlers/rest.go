@@ -75,18 +75,18 @@ func (h *RestHandler) createTopic(w http.ResponseWriter, r *http.Request) {
 		h.sendError(w, http.StatusBadRequest, "Bad Request", "Invalid JSON: "+err.Error())
 		return
 	}
-	
+
 	if request.Name == "" {
 		h.sendError(w, http.StatusBadRequest, "Bad Request", "Topic name is required")
 		return
 	}
-	
+
 	// Validate topic name (basic validation)
 	if !isValidTopicName(request.Name) {
 		h.sendError(w, http.StatusBadRequest, "Bad Request", "Invalid topic name")
 		return
 	}
-	
+
 	err := h.hub.CreateTopic(request.Name)
 	if err != nil {
 		if hubErr, ok := err.(*pubsub.HubError); ok {
@@ -103,12 +103,12 @@ func (h *RestHandler) createTopic(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	
+
 	response := CreateTopicResponse{
 		Status: "created",
 		Topic:  request.Name,
 	}
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(response)
@@ -116,6 +116,12 @@ func (h *RestHandler) createTopic(w http.ResponseWriter, r *http.Request) {
 
 // deleteTopic handles DELETE /topics/{name}
 func (h *RestHandler) deleteTopic(w http.ResponseWriter, r *http.Request, topicName string) {
+	// Validate topic name
+	if topicName == "" {
+		h.sendError(w, http.StatusBadRequest, "Bad Request", "Topic name cannot be empty")
+		return
+	}
+
 	err := h.hub.DeleteTopic(topicName)
 	if err != nil {
 		if hubErr, ok := err.(*pubsub.HubError); ok {
@@ -130,12 +136,12 @@ func (h *RestHandler) deleteTopic(w http.ResponseWriter, r *http.Request, topicN
 		}
 		return
 	}
-	
+
 	response := DeleteTopicResponse{
 		Status: "deleted",
 		Topic:  topicName,
 	}
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
 }
@@ -143,11 +149,11 @@ func (h *RestHandler) deleteTopic(w http.ResponseWriter, r *http.Request, topicN
 // listTopics handles GET /topics
 func (h *RestHandler) listTopics(w http.ResponseWriter, r *http.Request) {
 	topics := h.hub.GetTopics()
-	
+
 	response := ListTopicsResponse{
 		Topics: topics,
 	}
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
 }
@@ -158,9 +164,9 @@ func (h *RestHandler) handleHealth(w http.ResponseWriter, r *http.Request) {
 		h.sendError(w, http.StatusMethodNotAllowed, "Method Not Allowed", "Only GET method is supported")
 		return
 	}
-	
+
 	health := h.hub.GetHealth()
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(health)
 }
@@ -171,9 +177,9 @@ func (h *RestHandler) handleStats(w http.ResponseWriter, r *http.Request) {
 		h.sendError(w, http.StatusMethodNotAllowed, "Method Not Allowed", "Only GET method is supported")
 		return
 	}
-	
+
 	stats := h.hub.GetStats()
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(stats)
 }
@@ -185,12 +191,12 @@ func (h *RestHandler) authMiddleware(next http.Handler) http.Handler {
 		if apiKey == "" {
 			apiKey = r.URL.Query().Get("api_key")
 		}
-		
+
 		if apiKey != h.config.APIKey {
 			h.sendError(w, http.StatusUnauthorized, "Unauthorized", "Invalid or missing API key")
 			return
 		}
-		
+
 		next.ServeHTTP(w, r)
 	})
 }
@@ -199,12 +205,12 @@ func (h *RestHandler) authMiddleware(next http.Handler) http.Handler {
 func (h *RestHandler) sendError(w http.ResponseWriter, statusCode int, error, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
-	
+
 	response := ErrorResponse{
 		Error:   error,
 		Message: message,
 	}
-	
+
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		log.Printf("Failed to encode error response: %v", err)
 	}
@@ -215,17 +221,17 @@ func isValidTopicName(name string) bool {
 	if len(name) == 0 || len(name) > 255 {
 		return false
 	}
-	
+
 	// Topic name should not contain special characters
 	for _, char := range name {
-		if !((char >= 'a' && char <= 'z') || 
-			 (char >= 'A' && char <= 'Z') || 
-			 (char >= '0' && char <= '9') || 
-			 char == '_' || char == '-' || char == '.') {
+		if !((char >= 'a' && char <= 'z') ||
+			(char >= 'A' && char <= 'Z') ||
+			(char >= '0' && char <= '9') ||
+			char == '_' || char == '-' || char == '.') {
 			return false
 		}
 	}
-	
+
 	return true
 }
 
